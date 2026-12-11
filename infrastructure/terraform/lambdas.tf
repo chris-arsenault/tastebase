@@ -17,6 +17,12 @@ module "api" {
 
   environment = local.common_env
 
+  # The edge module (edge.tf) owns the hostname record.
+  dns_record = false
+  # RFC 9728 metadata naming the shared pool as authorization server, read by
+  # chat agents after a 401 from /mcp.
+  protected_resource = { priority = 216 }
+
   iam_policy = [jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -82,9 +88,19 @@ module "api" {
     mcp-server = {
       binary = "${path.module}/../../backend/target/lambda/mcp-server/bootstrap"
       routes = [
-        { priority = 214, paths = ["/mcp", "/.well-known/*"], authenticated = false },
+        # Chat agents sign in through the shared pool by CIMD; the token must
+        # be for this API and the account must have the tastebase app.
+        {
+          priority      = 214
+          paths         = ["/mcp"]
+          authenticated = true
+          jwt_claims = [
+            { name = "aud", values = ["https://${local.api_hostname}"] },
+            { name = "ahara_apps", format = "string-array", values = ["tastebase"] },
+            { name = "token_use", values = ["access"] },
+          ]
+        },
       ]
-      environment = { COGNITO_CLIENT_ID = module.cognito_mcp.client_id }
     }
   }
 }

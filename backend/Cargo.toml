@@ -28,7 +28,6 @@ aws-sdk-cloudfront = "1"
 aws-sdk-lambda = "1"
 aws-sdk-bedrockruntime = "1"
 aws-sdk-transcribe = "1"
-jsonwebtoken = "9"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 thiserror = "2"
 shared = { path = "shared" }

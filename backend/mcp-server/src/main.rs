@@ -2,7 +2,7 @@ use ahara_lambda_telemetry::Operation;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
-use axum::routing::{get, head};
+use axum::routing::head;
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use shared::AppState;
@@ -26,43 +26,11 @@ fn mcp_operation(state: &AppState, name: &'static str) -> Operation {
     Operation::new(state.telemetry.clone(), name).with_domain("tastebase.mcp")
 }
 
-// -- Well-known metadata endpoints (unauthenticated) --
-
-async fn oauth_authorization_server_metadata() -> Json<serde_json::Value> {
-    let raw_domain = std::env::var("COGNITO_DOMAIN").unwrap_or_default();
-    let cognito_domain = if raw_domain.starts_with("https://") || raw_domain.starts_with("http://")
-    {
-        raw_domain
-    } else {
-        format!("https://{raw_domain}")
-    };
-    let issuer = std::env::var("COGNITO_ISSUER").unwrap_or_default();
-
-    Json(serde_json::json!({
-        "issuer": issuer,
-        "authorization_endpoint": format!("{cognito_domain}/oauth2/authorize"),
-        "token_endpoint": format!("{cognito_domain}/oauth2/token"),
-        "revocation_endpoint": format!("{cognito_domain}/oauth2/revoke"),
-        "jwks_uri": format!("{issuer}/.well-known/jwks.json"),
-        "response_types_supported": ["code"],
-        "grant_types_supported": ["authorization_code", "refresh_token"],
-        "code_challenge_methods_supported": ["S256"],
-        "scopes_supported": ["openid", "profile", "email"]
-    }))
-}
-
-async fn oauth_protected_resource() -> Json<serde_json::Value> {
-    let api_url = std::env::var("API_BASE_URL").unwrap_or_default();
-
-    Json(serde_json::json!({
-        "resource": api_url,
-        "authorization_servers": [api_url],
-        "bearer_methods_supported": ["header"],
-        "scopes_supported": ["openid", "profile", "email"]
-    }))
-}
-
 // -- MCP transport endpoints --
+//
+// Chat agents sign in through the shared Ahara pool. The ALB checks the token
+// (aud = this API, ahara_apps contains tastebase) and serves the protected
+// resource metadata; the edge adds the WWW-Authenticate challenge to its 401s.
 
 // HEAD /mcp — protocol version discovery (no auth)
 async fn mcp_head() -> (StatusCode, HeaderMap) {
@@ -150,7 +118,7 @@ async fn mcp_post(
         .observe(async move {
             tracing::info!(method = %method, is_notification, "MCP request");
 
-            let user = match authenticate(&headers).await {
+            let user = match authenticate(&headers) {
                 Ok(u) => {
                     tracing::info!(user_sub = %u.sub, method = %method, "MCP auth OK");
                     u
@@ -182,10 +150,11 @@ async fn mcp_post(
 
 // -- Auth --
 
-async fn authenticate(headers: &HeaderMap) -> Result<shared::types::UserContext, AppError> {
+/// The ALB has validated the token; this reads the user from it.
+fn authenticate(headers: &HeaderMap) -> Result<shared::types::UserContext, AppError> {
     let auth_header = headers.get("authorization").and_then(|v| v.to_str().ok());
     let token = auth::extract_bearer(auth_header)?;
-    auth::verify_token(token).await
+    auth::decode_token(token)
 }
 
 // -- JSON-RPC types --
@@ -1224,14 +1193,6 @@ fn parse_unit(s: &str) -> Option<UnitType> {
 
 fn router(state: AppState) -> Router {
     Router::new()
-        .route(
-            "/.well-known/oauth-authorization-server",
-            get(oauth_authorization_server_metadata),
-        )
-        .route(
-            "/.well-known/oauth-protected-resource",
-            get(oauth_protected_resource),
-        )
         .route("/mcp", head(mcp_head).get(mcp_get).post(mcp_post))
         .layer(shared::cors::layer())
         .with_state(state)
