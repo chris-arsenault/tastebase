@@ -27,9 +27,10 @@ module "frontend" {
   og_artifact = module.ctx.og_server
 
   runtime_config = {
-    apiBaseUrl        = "https://${local.api_hostname}"
-    cognitoUserPoolId = module.ctx.cognito_user_pool_id
-    cognitoClientId   = module.cognito_app.client_id
+    apiBaseUrl      = "https://${local.api_hostname}"
+    authIssuer      = module.ctx.cognito_issuer
+    authDomain      = module.ctx.cognito_domain
+    cognitoClientId = module.cognito_app.client_id
   }
 
   og_config = {

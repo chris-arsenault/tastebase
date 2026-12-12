@@ -13,8 +13,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "amazon-cognito-identity-js": "^6.3.16",
     "fuse.js": "^7.1.0",
+    "oidc-client-ts": "3.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -39,8 +39,8 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^7.2.4",
-    "vitest": "^3.2.4",
     "vite-plugin-pwa": "^1.2.0",
+    "vitest": "^3.2.4",
     "workbox-window": "^7.4.0"
   }
 }

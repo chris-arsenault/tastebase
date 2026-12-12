@@ -1,15 +1,9 @@
-import { useCallback, type SubmitEvent } from "react";
+import { useCallback } from "react";
 import type { AuthState } from "../hooks/useAuth";
-import type { MfaSetupRedirect, SoftwareTokenMfaChallenge } from "../auth";
 import type { AppSection, Filters, ProductType } from "../types";
 
-type AuthSubmitHandler = (
-  event: SubmitEvent<HTMLFormElement>,
-  onError: (msg: string) => void,
-) => void;
 type AuthActions = {
-  signIn: AuthSubmitHandler;
-  confirmMfa: AuthSubmitHandler;
+  signIn: (onError: (msg: string) => void) => void;
   signOut: () => void;
 };
 
@@ -39,85 +33,21 @@ function SignedInMenu({
   );
 }
 
-function SignInForm({
+function SignInButton({
   onSignIn,
   onError,
 }: Readonly<{
-  onSignIn: AuthSubmitHandler;
+  onSignIn: AuthActions["signIn"];
   onError: (msg: string) => void;
-}>) {
-  return (
-    <form className="menu-auth-form" onSubmit={(e) => onSignIn(e, onError)}>
-      <input
-        name="username"
-        placeholder="Username"
-        required
-        autoComplete="username"
-      />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        required
-        autoComplete="current-password"
-      />
-      <button type="submit" className="btn-primary">
-        Sign in
-      </button>
-    </form>
-  );
-}
-
-function MfaCodeForm({
-  challenge,
-  onConfirmMfa,
-  onSignOut,
-  onError,
-}: Readonly<{
-  challenge: SoftwareTokenMfaChallenge;
-  onConfirmMfa: AuthSubmitHandler;
-  onSignOut: () => void;
-  onError: (msg: string) => void;
-}>) {
-  return (
-    <form className="menu-auth-form" onSubmit={(e) => onConfirmMfa(e, onError)}>
-      <span className="menu-auth-title">{challenge.username}</span>
-      <input
-        name="mfaCode"
-        placeholder="6-digit code"
-        required
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-      />
-      <button type="submit" className="btn-primary">
-        Verify
-      </button>
-      <button type="button" className="btn-ghost" onClick={onSignOut}>
-        Start over
-      </button>
-    </form>
-  );
-}
-
-function MfaSetupRedirectPanel({
-  redirect,
-  onSignOut,
-}: Readonly<{
-  redirect: MfaSetupRedirect;
-  onSignOut: () => void;
 }>) {
   return (
     <div className="menu-auth-form">
-      <span className="menu-auth-title">MFA setup required</span>
-      <span className="menu-auth-note">
-        Enroll an authenticator in Ahara Business, then return to sign in.
-      </span>
-      <a className="menu-auth-setup-link" href={redirect.enrollmentUrl}>
-        Open Ahara Business
-      </a>
-      <button type="button" className="btn-ghost" onClick={onSignOut}>
-        Return to sign in
+      <button
+        type="button"
+        className="btn-primary"
+        onClick={() => onSignIn(onError)}
+      >
+        Sign in
       </button>
     </div>
   );
@@ -138,25 +68,7 @@ function AuthMenu({
     );
   }
   if (auth.status === "signedOut") {
-    return <SignInForm onSignIn={authActions.signIn} onError={onError} />;
-  }
-  if (auth.mfaChallenge?.kind === "softwareTokenMfa") {
-    return (
-      <MfaCodeForm
-        challenge={auth.mfaChallenge}
-        onConfirmMfa={authActions.confirmMfa}
-        onSignOut={authActions.signOut}
-        onError={onError}
-      />
-    );
-  }
-  if (auth.mfaSetupRedirect) {
-    return (
-      <MfaSetupRedirectPanel
-        redirect={auth.mfaSetupRedirect}
-        onSignOut={authActions.signOut}
-      />
-    );
+    return <SignInButton onSignIn={authActions.signIn} onError={onError} />;
   }
   return <div className="menu-loading">Loading...</div>;
 }

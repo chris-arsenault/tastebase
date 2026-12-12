@@ -197,29 +197,6 @@
   margin-top: 0.25rem;
 }
 
-.menu-auth-title {
-  color: var(--char);
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-
-.menu-auth-note {
-  color: var(--soot);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
-.menu-auth-setup-link {
-  color: var(--ember-deep);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.menu-auth-setup-link:hover {
-  text-decoration: underline;
-}
-
 .menu-loading {
   padding: 1rem;
   text-align: center;
