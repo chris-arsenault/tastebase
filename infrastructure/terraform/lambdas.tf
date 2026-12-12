@@ -103,7 +103,7 @@ module "api" {
           paths         = ["/mcp"]
           authenticated = true
           jwt_claims = [
-            { name = "aud", values = ["https://${local.api_hostname}/mcp", "https://${local.api_hostname}"] },
+            { name = "aud", values = ["https://${local.api_hostname}/mcp"] },
             { name = "ahara_apps", format = "string-array", values = ["tastebase"] },
             { name = "token_use", values = ["access"] },
           ]
