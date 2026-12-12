@@ -4,6 +4,10 @@ module "ctx" {
   source = "git::https://github.com/chris-arsenault/ahara-tf-patterns.git//modules/platform-context"
 }
 
+data "aws_ssm_parameter" "agent_issuer" {
+  name = "/ahara-auth/agent-issuer"
+}
+
 # ── ALB APIs ────────────────────────────────────────────────
 
 module "api" {
@@ -19,9 +23,13 @@ module "api" {
 
   # The edge module (edge.tf) owns the hostname record.
   dns_record = false
-  # RFC 9728 metadata naming the shared pool as authorization server, read by
-  # chat agents after a 401 from /mcp.
-  protected_resource = { priority = 216 }
+  # RFC 9728 metadata naming ahara-auth's shared OAuth discovery endpoint and
+  # the full MCP URL, read by chat agents after a 401 from /mcp.
+  protected_resource = {
+    priority             = 216
+    resource             = "https://${local.api_hostname}/mcp"
+    authorization_server = nonsensitive(data.aws_ssm_parameter.agent_issuer.value)
+  }
 
   iam_policy = [jsonencode({
     Version = "2012-10-17"
@@ -95,7 +103,7 @@ module "api" {
           paths         = ["/mcp"]
           authenticated = true
           jwt_claims = [
-            { name = "aud", values = ["https://${local.api_hostname}"] },
+            { name = "aud", values = ["https://${local.api_hostname}/mcp", "https://${local.api_hostname}"] },
             { name = "ahara_apps", format = "string-array", values = ["tastebase"] },
             { name = "token_use", values = ["access"] },
           ]
