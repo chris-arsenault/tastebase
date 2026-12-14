@@ -86,7 +86,8 @@ fn prepare(input: IssueInput) -> Result<IssueInput, AppError> {
     }
     crate::validate::validate_book_metadata(typed.page_count, typed.url.as_deref())?;
     if let Some(date) = &typed.publication_date {
-        let format = time::format_description::parse("[year]-[month]-[day]").expect("date format");
+        let format = time::format_description::parse_borrowed::<1>("[year]-[month]-[day]")
+            .expect("date format");
         if date.len() != 10 || time::Date::parse(date, &format).is_err() {
             return Err(AppError::BadRequest(
                 "publicationDate must be a valid YYYY-MM-DD date".into(),

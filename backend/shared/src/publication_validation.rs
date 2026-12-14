@@ -55,8 +55,8 @@ fn subscription(option: &mut SubscriptionOption) -> Result<(), AppError> {
         }
     }
     if let Some(date) = &option.verified_at {
-        let format =
-            time::format_description::parse("[year]-[month]-[day]").expect("valid date format");
+        let format = time::format_description::parse_borrowed::<1>("[year]-[month]-[day]")
+            .expect("valid date format");
         if date.len() != 10 || time::Date::parse(date, &format).is_err() {
             return Err(AppError::BadRequest(
                 "verifiedAt must be a valid YYYY-MM-DD date".into(),

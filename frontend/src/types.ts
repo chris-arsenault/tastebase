@@ -191,10 +191,7 @@ export type BookRecommendation = {
 };
 
 export type PublicationStatus =
-  | "recommended"
-  | "subscribed"
-  | "cancelled"
-  | "not_interested";
+  "recommended" | "subscribed" | "cancelled" | "not_interested";
 export type ShelfStatus = BookStatus | PublicationStatus;
 
 export type SubscriptionOption = {
