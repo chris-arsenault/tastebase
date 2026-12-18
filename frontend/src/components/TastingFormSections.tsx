@@ -1,4 +1,4 @@
-import { useCallback, type RefObject } from "react";
+import { useCallback } from "react";
 import type { CameraControls } from "../hooks/useCamera";
 import type { RecorderControls } from "../hooks/useRecorder";
 import { PepperSelector, ScoreSelector } from "./display";
@@ -8,15 +8,22 @@ export function MediaSlot({
   label,
   icon,
   camera,
-  videoRef,
   small,
 }: Readonly<{
   label: string;
   icon: string;
   camera: CameraControls;
-  videoRef: RefObject<HTMLVideoElement | null>;
   small?: boolean;
 }>) {
+  const handleFileChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = "";
+      camera.selectFile(file);
+    },
+    [camera],
+  );
+
   const slotClass = `media-slot${small ? " media-slot-sm" : ""} ${camera.preview ? "has-image" : ""}`;
   if (camera.preview) {
     return (
@@ -33,24 +40,20 @@ export function MediaSlot({
       </div>
     );
   }
-  if (camera.active) {
-    return (
-      <div className={slotClass}>
-        <div className="media-camera">
-          <video ref={videoRef} playsInline muted autoPlay />
-          <button type="button" onClick={camera.capture}>
-            {small ? "\uD83D\uDCF8" : "\uD83D\uDCF8 Capture"}
-          </button>
-        </div>
-      </div>
-    );
-  }
   return (
     <div className={slotClass}>
-      <button type="button" className="media-add" onClick={camera.start}>
+      <label className="media-add">
         <span>{icon}</span>
-        <small>{label}</small>
-      </button>
+        <small>{camera.processing ? "Processing..." : label}</small>
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileChange}
+          disabled={camera.processing}
+          hidden
+        />
+      </label>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject, type SubmitEvent } from "react";
+import { useEffect, type SubmitEvent } from "react";
 import { useCamera, type CameraControls } from "../hooks/useCamera";
 import { useRecorder, type RecorderControls } from "../hooks/useRecorder";
 import type { FormState } from "../hooks/useTastings";
@@ -17,31 +17,26 @@ function useTastingMedia(
   formMode: "add" | "edit",
   viewingRecord: TastingRecord | null,
 ) {
-  const [productRef, productCamera] = useCamera(onError);
-  const [ingredientsRef, ingredientsCamera] = useCamera(onError);
-  const [nutritionRef, nutritionCamera] = useCamera(onError);
+  const productCamera = useCamera(onError);
+  const ingredientsCamera = useCamera(onError);
+  const nutritionCamera = useCamera(onError);
   const recorder = useRecorder(onError);
+  const setProductPreview = productCamera.setExistingPreview;
+  const setIngredientsPreview = ingredientsCamera.setExistingPreview;
+  const setNutritionPreview = nutritionCamera.setExistingPreview;
 
   useEffect(() => {
     if (formMode !== "edit" || !viewingRecord) return;
-    productCamera.setExistingPreview(viewingRecord.imageUrl ?? "");
-    ingredientsCamera.setExistingPreview(
-      viewingRecord.ingredientsImageUrl ?? "",
-    );
-    nutritionCamera.setExistingPreview(viewingRecord.nutritionImageUrl ?? "");
-  }, [formMode, viewingRecord]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  /* eslint-disable react-hooks/exhaustive-deps -- cleanup only, intentionally empty deps */
-  useEffect(
-    () => () => {
-      productCamera.stop();
-      ingredientsCamera.stop();
-      nutritionCamera.stop();
-      recorder.stop();
-    },
-    [],
-  );
-  /* eslint-enable react-hooks/exhaustive-deps */
+    setProductPreview(viewingRecord.imageUrl ?? "");
+    setIngredientsPreview(viewingRecord.ingredientsImageUrl ?? "");
+    setNutritionPreview(viewingRecord.nutritionImageUrl ?? "");
+  }, [
+    formMode,
+    viewingRecord,
+    setProductPreview,
+    setIngredientsPreview,
+    setNutritionPreview,
+  ]);
 
   const collectMediaData = () => ({
     imageBase64: productCamera.base64,
@@ -54,21 +49,19 @@ function useTastingMedia(
     audioMimeType: recorder.audioMimeType,
   });
 
+  const cameras = [productCamera, ingredientsCamera, nutritionCamera];
   const hasMedia =
-    [productCamera, ingredientsCamera, nutritionCamera].some((c) =>
-      Boolean(c.base64),
-    ) || Boolean(recorder.audioBlob);
+    cameras.some((c) => Boolean(c.base64)) || Boolean(recorder.audioBlob);
+  const isProcessingMedia = cameras.some((c) => c.processing);
 
   return {
-    productRef,
     productCamera,
-    ingredientsRef,
     ingredientsCamera,
-    nutritionRef,
     nutritionCamera,
     recorder,
     collectMediaData,
     hasMedia,
+    isProcessingMedia,
   };
 }
 
@@ -105,9 +98,6 @@ function MediaSection({
   productCamera,
   ingredientsCamera,
   nutritionCamera,
-  productRef,
-  ingredientsRef,
-  nutritionRef,
   recorder,
 }: Readonly<{
   formMode: "add" | "edit";
@@ -115,9 +105,6 @@ function MediaSection({
   productCamera: CameraControls;
   ingredientsCamera: CameraControls;
   nutritionCamera: CameraControls;
-  productRef: RefObject<HTMLVideoElement | null>;
-  ingredientsRef: RefObject<HTMLVideoElement | null>;
-  nutritionRef: RefObject<HTMLVideoElement | null>;
   recorder: RecorderControls;
 }>) {
   return (
@@ -140,20 +127,17 @@ function MediaSection({
             label="Product"
             icon={"\uD83D\uDCF7"}
             camera={productCamera}
-            videoRef={productRef}
           />
           <MediaSlot
             label="Ingredients"
             icon={"\uD83D\uDCCB"}
             camera={ingredientsCamera}
-            videoRef={ingredientsRef}
             small
           />
           <MediaSlot
             label="Nutrition"
             icon={"\uD83D\uDCCA"}
             camera={nutritionCamera}
-            videoRef={nutritionRef}
             small
           />
         </div>
@@ -197,6 +181,7 @@ type TastingFormProps = {
   submitStatus: "idle" | "saving" | "saved";
   viewingRecord: TastingRecord | null;
   productType: ProductType | "all";
+  errorMessage: string;
   onSubmit: (mediaData: {
     imageBase64: string;
     imageMimeType: string;
@@ -220,6 +205,7 @@ export function TastingForm({
   submitStatus,
   viewingRecord,
   productType,
+  errorMessage,
   onSubmit,
   onClose,
   onError,
@@ -231,7 +217,10 @@ export function TastingForm({
     formMode,
     productType,
   );
-  const canSubmit = submitStatus !== "saving" && (showFields || media.hasMedia);
+  const canSubmit =
+    submitStatus !== "saving" &&
+    !media.isProcessingMedia &&
+    (showFields || media.hasMedia);
 
   const handleFormSubmit = (event: SubmitEvent) => {
     event.preventDefault();
@@ -243,15 +232,13 @@ export function TastingForm({
       <section className="form-modal" role="dialog" aria-modal="true">
         <FormHeader formMode={formMode} onClose={onClose} />
         <form className="form-body" onSubmit={handleFormSubmit}>
+          {errorMessage && <div className="error-banner">{errorMessage}</div>}
           <MediaSection
             formMode={formMode}
             mediaExpanded={mediaExpanded}
             productCamera={media.productCamera}
             ingredientsCamera={media.ingredientsCamera}
             nutritionCamera={media.nutritionCamera}
-            productRef={media.productRef}
-            ingredientsRef={media.ingredientsRef}
-            nutritionRef={media.nutritionRef}
             recorder={media.recorder}
           />
           {showFields && (

@@ -11,17 +11,12 @@ import type { TastingRecord } from "../types";
 import {
   buildCreatePayload,
   buildEditMediaPayload,
+  toNumberOrNull,
   uploadAllMedia,
   type MediaData,
 } from "./useTastings.media";
 
 type FormMode = "add" | "edit";
-
-const toNumberOrNull = (value: string) => {
-  if (!value.trim()) return null;
-  const parsed = Number(value);
-  return Number.isNaN(parsed) ? null : parsed;
-};
 
 const emptyForm = {
   name: "",
@@ -119,7 +114,7 @@ const asError = (error: unknown) => (error as Error).message;
 const isProcessingTasting = (item: TastingRecord) =>
   Boolean(item.status && !TERMINAL_STATUSES.has(item.status));
 
-function useFormState() {
+function useFormState(clearError: () => void) {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("add");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -132,6 +127,7 @@ function useFormState() {
   const [viewOpen, setViewOpen] = useState(false);
 
   const openAddForm = () => {
+    clearError();
     setFormMode("add");
     setEditingId(null);
     setForm({ ...emptyForm });
@@ -143,6 +139,7 @@ function useFormState() {
   };
 
   const openEditForm = (record: TastingRecord) => {
+    clearError();
     setFormMode("edit");
     setEditingId(record.id);
     setViewingRecord(record);
@@ -154,6 +151,7 @@ function useFormState() {
   };
 
   const closeForm = () => {
+    clearError();
     setFormOpen(false);
     setFormMode("add");
     setEditingId(null);
@@ -406,7 +404,8 @@ export function useTastings(auth: AuthState) {
     setErrorMessage,
     reload,
   } = useInitialFetch();
-  const formState = useFormState();
+  const clearError = useCallback(() => setErrorMessage(""), [setErrorMessage]);
+  const formState = useFormState(clearError);
   const ops = useTastingOps(setTastings, setErrorMessage, reload);
   const submission = useSubmission(auth, formState, ops);
   const deletion = useDeletion(auth, ops);

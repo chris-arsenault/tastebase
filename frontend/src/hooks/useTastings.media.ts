@@ -109,7 +109,7 @@ export const buildEditMediaPayload = (
 
 const trimOrUndefined = (value: string) => value.trim() || undefined;
 
-const toNumberOrNull = (value: string) => {
+export const toNumberOrNull = (value: string) => {
   if (!value.trim()) return null;
   const parsed = Number(value);
   return Number.isNaN(parsed) ? null : parsed;

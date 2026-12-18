@@ -123,6 +123,7 @@ function TastingFormWrapper({
       submitStatus={tastings.submitStatus}
       viewingRecord={tastings.viewingRecord}
       productType={filters.productType}
+      errorMessage={tastings.errorMessage}
       onSubmit={tastings.handleSubmit}
       onClose={tastings.closeForm}
       onError={tastings.setErrorMessage}
@@ -156,7 +157,7 @@ function TastingsSection({
         onReset={filtering.resetFilters}
         onClearFilter={filtering.clearFilter}
       />
-      {tastings.errorMessage && (
+      {!tastings.formOpen && tastings.errorMessage && (
         <div className="error-banner">{tastings.errorMessage}</div>
       )}
       {tastings.formOpen && (
