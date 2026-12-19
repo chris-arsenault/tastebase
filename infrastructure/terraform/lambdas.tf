@@ -19,6 +19,13 @@ module "api" {
   alb     = module.ctx.alb
   cognito = module.ctx.cognito
 
+  # Enforce tastebase app access on authenticated web API routes.
+  jwt_claims = [
+    { name = "client_id", values = [local.web_client_id] },
+    { name = "ahara_apps", format = "string-array", values = ["tastebase"] },
+    { name = "token_use", values = ["access"] },
+  ]
+
   environment = local.common_env
 
   # The edge module (edge.tf) owns the hostname record.

@@ -1,11 +1,8 @@
-# Cognito client for the Tastebase frontend (shared platform pool)
-module "cognito_app" {
-  source  = "git::https://github.com/chris-arsenault/ahara-tf-patterns.git//modules/cognito-app"
-  name    = "${local.prefix}-app"
-  cognito = module.ctx.cognito
+# Shared Ahara public PKCE web client (published by ahara-auth).
+data "aws_ssm_parameter" "web_client_id" {
+  name = "/ahara-auth/web-client-id"
+}
 
-  # Managed login: the site sends people to the pool's pages and back.
-  public_oauth_client = true
-  callback_urls       = ["https://${local.frontend_hostname}/"]
-  logout_urls         = ["https://${local.frontend_hostname}/"]
+locals {
+  web_client_id = nonsensitive(data.aws_ssm_parameter.web_client_id.value)
 }
